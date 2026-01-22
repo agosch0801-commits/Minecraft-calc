@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <title>Minecraft Build Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white p-8">
+    <div class="max-w-md mx-auto bg-gray-800 p-6 rounded-xl shadow-lg">
+        <h1 class="text-2xl font-bold mb-4 text-green-400">MineStack Calc ⚒️</h1>
+        
+        <div class="space-y-4">
+            <input id="blockName" type="text" placeholder="Nombre del bloque (ej. Dark Oak)" class="w-full p-2 rounded bg-gray-700 border-none">
+            <input id="totalAmount" type="number" placeholder="Cantidad total" class="w-full p-2 rounded bg-gray-700 border-none">
+            <button onclick="addMaterial()" class="w-full bg-green-600 hover:bg-green-500 p-2 rounded font-bold transition">Añadir a la lista</button>
+        </div>
+
+        <ul id="materialList" class="mt-6 space-y-2">
+            </ul>
+    </div>
+
+    <script>
+        function addMaterial() {
+            const name = document.getElementById('blockName').value;
+            const total = parseInt(document.getElementById('totalAmount').value);
+            
+            if (!name || isNaN(total)) return;
+
+            const stacks = Math.floor(total / 64);
+            const remainder = total % 64;
+
+            const li = document.createElement('li');
+            li.className = "p-3 bg-gray-700 rounded flex justify-between items-center";
+            li.innerHTML = `
+                <span><strong>${name}</strong></span>
+                <span class="text-sm text-gray-300">${stacks} st + ${remainder} ud</span>
+            `;
+            
+            document.getElementById('materialList').appendChild(li);
+        }
+    </script>
+</body>
+</html>
