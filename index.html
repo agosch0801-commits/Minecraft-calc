@@ -1,42 +1,74 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <title>Minecraft Build Planner</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MineStack Soft 🌸</title>
     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-900 text-white p-8">
-    <div class="max-w-md mx-auto bg-gray-800 p-6 rounded-xl shadow-lg">
-        <h1 class="text-2xl font-bold mb-4 text-green-400">MineStack Calc ⚒️</h1>
-        
-        <div class="space-y-4">
-            <input id="blockName" type="text" placeholder="Nombre del bloque (ej. Dark Oak)" class="w-full p-2 rounded bg-gray-700 border-none">
-            <input id="totalAmount" type="number" placeholder="Cantidad total" class="w-full p-2 rounded bg-gray-700 border-none">
-            <button onclick="addMaterial()" class="w-full bg-green-600 hover:bg-green-500 p-2 rounded font-bold transition">Añadir a la lista</button>
-        </div>
-
-        <ul id="materialList" class="mt-6 space-y-2">
-            </ul>
-    </div>
-
-    <script>
-        function addMaterial() {
-            const name = document.getElementById('blockName').value;
-            const total = parseInt(document.getElementById('totalAmount').value);
-            
-            if (!name || isNaN(total)) return;
-
-            const stacks = Math.floor(total / 64);
-            const remainder = total % 64;
-
-            const li = document.createElement('li');
-            li.className = "p-3 bg-gray-700 rounded flex justify-between items-center";
-            li.innerHTML = `
-                <span><strong>${name}</strong></span>
-                <span class="text-sm text-gray-300">${stacks} st + ${remainder} ud</span>
-            `;
-            
-            document.getElementById('materialList').appendChild(li);
+    <style>
+        /* Colores personalizados */
+        :root {
+            --rosa-pastel: #fce4ec;
+            --rosa-fuerte: #f06292;
+            --marron-oscuro: #5d4037;
+            --marron-suave: #8d6e63;
         }
-    </script>
-</body>
-</html>
+
+        body { 
+            background-color: var(--rosa-pastel); 
+            color: var(--marron-oscuro);
+        }
+
+        input { 
+            font-size: 16px !important; 
+            background-color: #fff5f8 !important;
+            border-color: #f8bbd0 !important;
+            color: var(--marron-oscuro) !important;
+        }
+
+        input::placeholder { color: var(--marron-suave); opacity: 0.6; }
+
+        .active-project { 
+            background-color: var(--marron-oscuro) !important; 
+            color: white !important;
+            border-color: var(--marron-oscuro) !important;
+        }
+
+        .item-card {
+            background-color: white;
+            border-left: 5px solid var(--rosa-fuerte);
+            box-shadow: 0 2px 10px rgba(240, 98, 146, 0.1);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+    <div class="max-w-md mx-auto min-h-screen flex flex-col p-4">
+        
+        <header class="py-6 text-center">
+            <h1 class="text-3xl font-black tracking-tight italic" style="color: var(--marron-oscuro);">MINESTACK <span style="color: var(--rosa-fuerte);">🌸</span></h1>
+        </header>
+
+        <section class="mb-6">
+            <label class="text-xs font-bold uppercase ml-1 opacity-70">Nueva Construcción</label>
+            <div class="flex gap-2 mt-1">
+                <input id="projectName" type="text" placeholder="Ej: Bakery de Fresas..." 
+                    class="flex-1 p-3 rounded-2xl border outline-none focus:ring-2 focus:ring-pink-300 transition-all">
+                <button onclick="addProject()" class="bg-[#f06292] text-white px-5 rounded-2xl font-bold shadow-md active:scale-95 transition-transform">+</button>
+            </div>
+            
+            <div id="projectTabs" class="flex gap-2 mt-4 overflow-x-auto pb-2 scrollbar-hide">
+                </div>
+        </section>
+
+        <section id="materialForm" class="hidden bg-white/50 p-5 rounded-3xl border border-pink-100 mb-6 animate-in fade-in zoom-in duration-300">
+            <div class="space-y-4">
+                <input id="blockName" type="text" placeholder="¿Qué bloque necesitas?" class="w-full p-4 rounded-2xl border outline-none">
+                <input id="totalAmount" type="number" inputmode="numeric" placeholder="Cantidad total" class="w-full p-4 rounded-2xl border outline-none">
+                <button onclick="addMaterial()" class="w-full bg-[#5d4037] text-white h-14 rounded-2xl font-bold text-lg shadow-lg active:scale-95 transition-all">
+                    Añadir a la lista
+                </button>
+            </div>
+        </section>
+
+        <section class="flex-1
