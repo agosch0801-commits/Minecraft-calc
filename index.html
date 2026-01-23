@@ -3,72 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MineStack Soft 🌸</title>
+    <title>MineStack Cloud 🌸</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Colores personalizados */
-        :root {
-            --rosa-pastel: #fce4ec;
-            --rosa-fuerte: #f06292;
-            --marron-oscuro: #5d4037;
-            --marron-suave: #8d6e63;
-        }
-
-        body { 
-            background-color: var(--rosa-pastel); 
-            color: var(--marron-oscuro);
-        }
-
-        input { 
-            font-size: 16px !important; 
-            background-color: #fff5f8 !important;
-            border-color: #f8bbd0 !important;
-            color: var(--marron-oscuro) !important;
-        }
-
-        input::placeholder { color: var(--marron-suave); opacity: 0.6; }
-
-        .active-project { 
-            background-color: var(--marron-oscuro) !important; 
-            color: white !important;
-            border-color: var(--marron-oscuro) !important;
-        }
-
-        .item-card {
-            background-color: white;
-            border-left: 5px solid var(--rosa-fuerte);
-            box-shadow: 0 2px 10px rgba(240, 98, 146, 0.1);
-        }
+        :root { --rosa-pastel: #fce4ec; --rosa-fuerte: #f06292; --marron-oscuro: #5d4037; --marron-suave: #8d6e63; }
+        body { background-color: var(--rosa-pastel); color: var(--marron-oscuro); font-family: sans-serif; }
+        input { font-size: 16px !important; background-color: #fff5f8 !important; border-color: #f8bbd0 !important; color: var(--marron-oscuro) !important; }
+        .active-project { background-color: var(--marron-oscuro) !important; color: white !important; }
+        .item-card { background-color: white; border-left: 5px solid var(--rosa-fuerte); box-shadow: 0 2px 10px rgba(240, 98, 146, 0.1); }
+        .loading-overlay { background: rgba(252, 228, 236, 0.8); position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; }
     </style>
 </head>
-<body class="font-sans antialiased">
+<body>
+
+    <div id="loader" class="loading-overlay font-bold italic">Sincronizando con la nube... ☁️</div>
 
     <div class="max-w-md mx-auto min-h-screen flex flex-col p-4">
-        
         <header class="py-6 text-center">
-            <h1 class="text-3xl font-black tracking-tight italic" style="color: var(--marron-oscuro);">MINESTACK <span style="color: var(--rosa-fuerte);">🌸</span></h1>
+            <h1 class="text-3xl font-black tracking-tight italic">MINESTACK <span class="text-pink-400">CLOUD</span></h1>
         </header>
 
         <section class="mb-6">
-            <label class="text-xs font-bold uppercase ml-1 opacity-70">Nueva Construcción</label>
+            <label class="text-xs font-bold uppercase opacity-70">Nueva Construcción</label>
             <div class="flex gap-2 mt-1">
-                <input id="projectName" type="text" placeholder="Ej: Bakery de Fresas..." 
-                    class="flex-1 p-3 rounded-2xl border outline-none focus:ring-2 focus:ring-pink-300 transition-all">
-                <button onclick="addProject()" class="bg-[#f06292] text-white px-5 rounded-2xl font-bold shadow-md active:scale-95 transition-transform">+</button>
+                <input id="projectName" type="text" placeholder="Ej: Castillo de Arena..." class="flex-1 p-3 rounded-2xl border outline-none">
+                <button onclick="addProject()" class="bg-[#f06292] text-white px-5 rounded-2xl font-bold shadow-md">+</button>
             </div>
-            
-            <div id="projectTabs" class="flex gap-2 mt-4 overflow-x-auto pb-2 scrollbar-hide">
-                </div>
+            <div id="projectTabs" class="flex gap-2 mt-4 overflow-x-auto pb-2"></div>
         </section>
 
-        <section id="materialForm" class="hidden bg-white/50 p-5 rounded-3xl border border-pink-100 mb-6 animate-in fade-in zoom-in duration-300">
+        <section id="materialForm" class="hidden bg-white/50 p-5 rounded-3xl border border-pink-100 mb-6">
             <div class="space-y-4">
-                <input id="blockName" type="text" placeholder="¿Qué bloque necesitas?" class="w-full p-4 rounded-2xl border outline-none">
+                <input id="blockName" type="text" placeholder="Nombre del bloque" class="w-full p-4 rounded-2xl border outline-none">
                 <input id="totalAmount" type="number" inputmode="numeric" placeholder="Cantidad total" class="w-full p-4 rounded-2xl border outline-none">
-                <button onclick="addMaterial()" class="w-full bg-[#5d4037] text-white h-14 rounded-2xl font-bold text-lg shadow-lg active:scale-95 transition-all">
-                    Añadir a la lista
-                </button>
+                <button onclick="addMaterial()" class="w-full bg-[#5d4037] text-white h-14 rounded-2xl font-bold text-lg shadow-lg">Añadir Material</button>
             </div>
         </section>
 
-        <section class="flex-1
+        <section class="flex-1">
+            <div id="listTitle" class="text-lg font-bold mb-4 hidden px-1 flex justify-between items-center">
+                <span>Lista Cloud ☁️</span>
+                <button onclick="deleteCurrentProject()" class="text-xs text-red-400 font-bold italic">Borrar Proyecto</button>
+            </div>
+            <div id="materialList" class="space-y-3 pb-24"></div>
+        </section>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // TU CONFIGURACIÓN DE FIREBASE
+        const firebaseConfig = {
+            apiKey: "AIzaSyDYXJFnbVEc3W_7hMj2vAcOBvtshrhC_Z0",
+            authDomain: "minestacks-e3fd0.firebaseapp.com",
+            projectId: "minestacks-e3fd0",
+            storageBucket: "minestacks-e3fd0.firebasestorage.app",
+            messagingSenderId: "261842254198",
+            appId: "1:261842254198:web:3dcbdfaa13d0aa8a6be257"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        let activeProjectId = null;
+        let allProjects = [];
+
+        // ESCUCHAR CAMBIOS EN TIEMPO REAL
+        onSnapshot(doc(db, "data", "minestack_v4"), (docSnap) => {
+            document.getElementById('loader').classList.add('hidden');
+            if (docSnap.exists()) {
+                allProjects = docSnap.data().projects || [];
+                render();
+            } else {
+                render();
+            }
+        });
+
+        window.addProject = async () => {
+            const name = document.getElementById('projectName').value.trim();
+            if (!name) return;
+            const newProject = { id: Date.now().toString(), name: name, items: [] };
+            allProjects.push(newProject);
+            activeProjectId = newProject.id;
+            await setDoc(doc(db, "data", "minestack_v4"), { projects: allProjects });
+            document.getElementById('projectName').value = '';
+        };
+
+        window.addMaterial = async () => {
+            const name = document.getElementById('blockName').value.trim();
+            const total = parseInt(document.getElementById('totalAmount').value);
+            if (!name || isNaN(total) || !activeProjectId) return;
+
+            const material = { id: Date.now().toString(), name, total, stacks: Math.floor(total/64), remainder: total%64 };
+            const projectIndex = allProjects.findIndex(p => p.id === activeProjectId);
+            allProjects[projectIndex].items.push(material);
+            
+            await setDoc(doc(db, "data", "minestack_v4"), { projects: allProjects });
+            document.getElementById('blockName').value = '';
+            document.getElementById('totalAmount').value = '';
+        };
+
+        window.deleteMaterial = async (mId) => {
+            const pIdx = allProjects.findIndex(p => p.id === activeProjectId);
+            allProjects[pIdx].items = allProjects[pIdx].items.filter(m => m.id !== mId);
+            await setDoc(doc(db, "data", "minestack_v4"), { projects: allProjects });
+        };
+
+        window.deleteCurrentProject = async () => {
+            if (!confirm('¿Borrar proyecto?')) return;
+            allProjects = allProjects.filter(p => p.id !== activeProjectId);
+            activeProjectId = allProjects.length > 0 ? allProjects[0].id : null;
+            await setDoc(doc(db, "data", "minestack_v4"), { projects: allProjects });
+        };
+
+        function render() {
+            const tabs = document.getElementById('projectTabs');
+            const list = document.getElementById('materialList');
+            const form = document.getElementById('materialForm');
+            const title = document.getElementById('listTitle');
+
+            tabs.innerHTML = ''; list.innerHTML = '';
